@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import "./EVChatbot.css";
 
-const API_URL =
+const RAG_API_URL =
   process.env.REACT_APP_RAG_API_URL || "http://127.0.0.1:8000";
+const NODE_API_URL =
+  process.env.REACT_APP_API_URL || "http://127.0.0.1:5000/api";
 
 const firstMessage = {
   id: 1,
@@ -65,19 +67,75 @@ export default function EVChatbot() {
   const [messages, setMessages] = useState([firstMessage]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [service, setService] = useState("checking");
 
-  const messagesEndRef = useRef(null);
+  const messagesContainerRef = useRef(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    const container = messagesContainerRef.current;
+    if (!container || !isOpen) return undefined;
+
+    const frame = window.requestAnimationFrame(() => {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages, loading, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 200);
     }
   }, [isOpen]);
+
+  const checkServices = useCallback(async () => {
+    setService("checking");
+
+    const readHealth = async (url) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2500);
+
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) return null;
+        return await response.json();
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+
+    const ragHealth = await readHealth(`${RAG_API_URL}/health`);
+
+    if (ragHealth && ragHealth.ready !== false) {
+      setService(ragHealth.mode === "mistral" ? "mistral" : "rag");
+      return;
+    }
+
+    const nodeHealth = await readHealth(`${NODE_API_URL}/health`);
+
+    if (nodeHealth) {
+      setService(
+        nodeHealth.assistant?.mode === "mistral" ? "mistral" : "fallback",
+      );
+      return;
+    }
+
+    setService("offline");
+  }, []);
+
+  useEffect(() => {
+    checkServices();
+  }, [checkServices]);
+
+  useEffect(() => {
+    if (isOpen) checkServices();
+  }, [checkServices, isOpen]);
 
   const clearChat = () => {
     setMessages([firstMessage]);
@@ -100,28 +158,58 @@ export default function EVChatbot() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: question,
-        }),
-      });
+      const history = messages.slice(-8).map((message) => ({
+        role: message.role,
+        content: message.text,
+      }));
+      const services = [
+        { url: `${RAG_API_URL}/chat`, answerKey: "answer", status: "rag", timeout: 30000 },
+        { url: `${NODE_API_URL}/chat`, answerKey: "response", status: "fallback", timeout: 7000 },
+      ];
+      let answer = "";
 
-      const data = await response.json();
+      for (const current of services) {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(
+          () => controller.abort(),
+          current.timeout,
+        );
 
-      if (!response.ok) {
-        throw new Error(data.detail || "Chatbot response nahi de paaya.");
+        try {
+          const response = await fetch(current.url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: question, history }),
+            signal: controller.signal,
+          });
+          const data = await response.json();
+
+          if (response.ok && data[current.answerKey]) {
+            answer = data[current.answerKey];
+            if (data.mode === "mistral") {
+              setService("mistral");
+            } else if (current.status === "rag") {
+              setService("rag");
+            } else {
+              setService("fallback");
+            }
+            break;
+          }
+        } catch {
+          // Try the next available service.
+        } finally {
+          window.clearTimeout(timeout);
+        }
       }
+
+      if (!answer) throw new Error("No EV assistant service is available.");
 
       setMessages((previous) => [
         ...previous,
         {
           id: Date.now() + 1,
           role: "assistant",
-          text: data.answer,
+          text: answer,
         },
       ]);
     } catch (error) {
@@ -131,9 +219,10 @@ export default function EVChatbot() {
           id: Date.now() + 1,
           role: "assistant",
           error: true,
-          text: "Chatbot server se connection nahi ho paaya. RAG server port 8000 par start hona chahiye.",
+          text: "AI service abhi offline hai. Backend ya RAG service start karke **Retry connection** dabaiye.",
         },
       ]);
+      setService("offline");
     } finally {
       setLoading(false);
     }
@@ -149,7 +238,10 @@ export default function EVChatbot() {
   return (
     <div className="ev-chatbot-root">
       {isOpen && (
-        <section className="ev-chat-window">
+        <section
+          className="ev-chat-window"
+          onWheel={(event) => event.stopPropagation()}
+        >
           <header className="ev-chat-header">
             <div className="ev-chat-agent">
               <img
@@ -161,9 +253,13 @@ export default function EVChatbot() {
               <div>
                 <div className="ev-chat-title">TataEV AI Assistant</div>
 
-                <div className="ev-chat-status">
+                <div className={`ev-chat-status ${service}`}>
                   <span className="ev-status-dot" />
-                  RAG Assistant Online
+                  {service === "rag" && "RAG Assistant Online"}
+                  {service === "mistral" && "Mistral Assistant Online"}
+                  {service === "fallback" && "Local EV Assistant Online"}
+                  {service === "checking" && "Checking AI service..."}
+                  {service === "offline" && "AI service offline"}
                 </div>
               </div>
             </div>
@@ -189,7 +285,11 @@ export default function EVChatbot() {
             </div>
           </header>
 
-          <div className="ev-chat-messages">
+          <div
+            ref={messagesContainerRef}
+            className="ev-chat-messages"
+            onWheel={(event) => event.stopPropagation()}
+          >
             {messages.map((message) => (
               <div
                 className={`ev-message-row ${message.role} ${
@@ -226,8 +326,6 @@ export default function EVChatbot() {
                 </div>
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
 
           <div className="ev-suggestions">
@@ -243,6 +341,10 @@ export default function EVChatbot() {
               onClick={() => setInput("Fast charging ke baare mein batao")}
             >
               Charging
+            </button>
+
+            <button type="button" onClick={checkServices}>
+              Retry connection
             </button>
           </div>
 
@@ -269,7 +371,13 @@ export default function EVChatbot() {
             </button>
           </footer>
 
-          <div className="ev-chat-powered">Powered by Mistral AI + RAG</div>
+          <div className="ev-chat-powered">
+            {service === "fallback"
+              ? "Grounded local EV knowledge"
+              : service === "mistral"
+                ? "Powered by Mistral AI"
+                : "Powered by Mistral AI + RAG"}
+          </div>
         </section>
       )}
 

@@ -1,30 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useInView, AnimatePresence } from 'framer-motion';
+import {
+  motion,
+  useInView,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  AnimatePresence,
+} from 'framer-motion';
 import { EVExplorer, EVComparator } from '../components/Landing/EvFeatures';
 // ============================================================
 // CONSTANTS
 // ============================================================
-const AGENT_ID = 'agent_6701knpzdtj4fjy85jkrc0kbqye9';
-const ELEVENLABS_SCRIPT = 'https://unpkg.com/@elevenlabs/convai-widget-embed';
 const API_URL = 'http://localhost:5000/api';
 
 // ============================================================
 // REUSABLE ANIMATION VARIANTS
 // ============================================================
 const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] } },
+  hidden: { opacity: 0, y: 58, scale: 0.98, filter: 'blur(10px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: 'blur(0px)',
+    transition: { duration: 0.85, ease: [0.22, 1, 0.36, 1] },
+  },
 };
 
 const fadeLeft = {
-  hidden: { opacity: 0, x: -50 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] } },
+  hidden: { opacity: 0, x: -72, rotateY: -5, filter: 'blur(10px)' },
+  visible: { opacity: 1, x: 0, rotateY: 0, filter: 'blur(0px)', transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const fadeRight = {
-  hidden: { opacity: 0, x: 50 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] } },
+  hidden: { opacity: 0, x: 72, rotateY: 5, filter: 'blur(10px)' },
+  visible: { opacity: 1, x: 0, rotateY: 0, filter: 'blur(0px)', transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const fadeIn = {
@@ -33,8 +44,8 @@ const fadeIn = {
 };
 
 const scaleIn = {
-  hidden: { opacity: 0, scale: 0.92 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } },
+  hidden: { opacity: 0, scale: 0.9, filter: 'blur(8px)' },
+  visible: { opacity: 1, scale: 1, filter: 'blur(0px)', transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const staggerContainer = {
@@ -43,16 +54,64 @@ const staggerContainer = {
 };
 
 const staggerItem = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } },
+  hidden: { opacity: 0, y: 42, scale: 0.96, filter: 'blur(7px)' },
+  visible: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const featureCardVariants = {
+  hidden: { opacity: 0, y: 56, scale: 0.94, rotateX: 8 },
+  visible: (index) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    rotateX: 0,
+    transition: {
+      delay: index * 0.075,
+      duration: 0.65,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  }),
+};
+
+const heroCopyVariants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.085, delayChildren: 0.08 } },
+  exit: { transition: { staggerChildren: 0.035, staggerDirection: -1 } },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 30, filter: 'blur(9px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.72, ease: [0.22, 1, 0.36, 1] },
+  },
+  exit: { opacity: 0, y: -18, filter: 'blur(6px)', transition: { duration: 0.28 } },
+};
+
+const processCardVariants = {
+  hidden: { opacity: 0, y: 76, scale: 0.9, rotateX: 12, filter: 'blur(10px)' },
+  visible: (index) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    rotateX: 0,
+    filter: 'blur(0px)',
+    transition: {
+      delay: index * 0.16,
+      duration: 0.82,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  }),
 };
 
 // ============================================================
 // REUSABLE ANIMATED SECTION WRAPPER
 // ============================================================
-function AnimatedSection({ children, variants = fadeUp, className, style, once = true }) {
+function AnimatedSection({ children, variants = fadeUp, className, style, once = false }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once, margin: '-80px' });
+  const inView = useInView(ref, { once, margin: '-10% 0px -10% 0px' });
   return (
     <motion.div
       ref={ref}
@@ -60,7 +119,7 @@ function AnimatedSection({ children, variants = fadeUp, className, style, once =
       initial="hidden"
       animate={inView ? 'visible' : 'hidden'}
       className={className}
-      style={style}
+      style={{ willChange: 'transform, opacity, filter', ...style }}
     >
       {children}
     </motion.div>
@@ -70,7 +129,7 @@ function AnimatedSection({ children, variants = fadeUp, className, style, once =
 // Stagger wrapper — animates children with stagger
 function StaggerSection({ children, style, className }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-60px' });
+  const inView = useInView(ref, { once: false, margin: '-8% 0px -8% 0px' });
   return (
     <motion.div
       ref={ref}
@@ -82,52 +141,6 @@ function StaggerSection({ children, style, className }) {
     >
       {children}
     </motion.div>
-  );
-}
-
-// ============================================================
-// ELEVENLABS LOADER
-// ============================================================
-function loadElevenLabsScript(cb) {
-  if (document.querySelector('script[data-el-loaded]')) {
-    if (cb) cb(); return;
-  }
-  const s = document.createElement('script');
-  s.src = ELEVENLABS_SCRIPT;
-  s.async = true;
-  s.type = 'text/javascript';
-  s.setAttribute('data-el-loaded', 'true');
-  s.onload = () => { if (cb) cb(); };
-  document.head.appendChild(s);
-}
-
-function ElevenLabsEmbed({ agentId }) {
-  const ref = useRef(null);
-  const widgetRef = useRef(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => { loadElevenLabsScript(() => setReady(true)); }, []);
-  useEffect(() => {
-    if (!ready || !ref.current || widgetRef.current) return;
-    const el = document.createElement('elevenlabs-convai');
-    el.setAttribute('agent-id', agentId);
-    el.style.width = '100%';
-    ref.current.appendChild(el);
-    widgetRef.current = el;
-    return () => {
-      if (widgetRef.current && ref.current?.contains(widgetRef.current)) {
-        ref.current.removeChild(widgetRef.current);
-      }
-      widgetRef.current = null;
-    };
-  }, [ready, agentId]);
-  return (
-    <div ref={ref} style={{ width: '100%', minHeight: 80 }}>
-      {!ready && (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 20 }}>
-          <div style={{ width: 28, height: 28, border: '2px solid #FF6B00', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -187,336 +200,127 @@ function Navbar() {
 // HERO — Fade + Slide Up
 // ============================================================
 function Hero() {
+  const slides = [
+    {
+      image: '/images/ev-city-drive.webp',
+      navLabel: 'Intelligence',
+      eyebrow: 'Built for the EV revolution',
+      title: 'Intelligence that moves with you.',
+      description: 'Compare electric vehicles, understand real-world range and turn every customer question into a confident next step.',
+      metric: '24/7', metricLabel: 'AI EV guidance', accent: '#27D8FF',
+    },
+    {
+      image: '/images/ev-mountain-drive.webp',
+      navLabel: 'Freedom',
+      eyebrow: 'Range without the guesswork',
+      title: 'Go farther. Choose smarter.',
+      description: 'Personalised range, charging and ownership insights help every driver find an EV that fits their life.',
+      metric: '< 2 sec', metricLabel: 'Instant answers', accent: '#74F0C2',
+    },
+    {
+      image: '/images/ev-tunnel-drive.webp',
+      navLabel: 'Automation',
+      eyebrow: 'One connected experience',
+      title: 'Turn interest into a booked drive.',
+      description: 'EVA, WhatsApp, and n8n coordinate every lead—from the first question to a confirmed test drive and timely team follow-up.',
+      metric: '3x', metricLabel: 'Faster follow-up', accent: '#A78BFA',
+    },
+  ];
+  const [activeSlide, setActiveSlide] = useState(0);
+  const heroRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const visualY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 105]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -72]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.72, 1], [1, 0.92, 0.12]);
+
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setActiveSlide((current) => (current + 1) % slides.length),
+      6500,
+    );
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
   const scrollTo = (id) => {
     document
       .getElementById(id)
       ?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const slide = slides[activeSlide];
   return (
-    <section
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        background:
-          'linear-gradient(180deg, #050810 0%, #080C14 100%)',
-        position: 'relative',
-        overflow: 'hidden',
-        paddingTop: 80,
-      }}
-    >
-      {/* Grid background */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: 0.4,
-          backgroundImage:
-            'linear-gradient(rgba(0,102,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(0,102,255,0.07) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Main glow */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '-10%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '85%',
-          height: 650,
-          borderRadius: '50%',
-          background:
-            'radial-gradient(ellipse, rgba(0,102,255,0.18) 0%, transparent 70%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          maxWidth: 1320,
-          width: '100%',
-          margin: '0 auto',
-          padding: '60px 24px',
-          position: 'relative',
-        }}
-      >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns:
-              'repeat(auto-fit, minmax(340px, 1fr))',
-            gap: 55,
-            alignItems: 'center',
-          }}
-        >
-          {/* Left content */}
+    <section ref={heroRef} className="premium-hero" aria-label="Electric vehicle showcase">
+      <motion.div className="premium-hero__visual" style={{ y: visualY }}>
+        <AnimatePresence mode="sync">
           <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              duration: 0.8,
-              ease: [0.25, 0.46, 0.45, 0.94],
+            key={slide.image}
+            className="premium-hero__image"
+            style={{ backgroundImage: `url(${slide.image})` }}
+            initial={{
+              opacity: 0,
+              scale: reduceMotion ? 1 : 1.12,
+              x: reduceMotion ? 0 : activeSlide % 2 === 0 ? '1.5%' : '-1.5%',
             }}
-          >
-            {/* Badge */}
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                background: 'rgba(0,102,255,0.12)',
-                border: '1px solid rgba(0,102,255,0.3)',
-                borderRadius: 20,
-                padding: '6px 14px',
-                marginBottom: 24,
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  background: '#00FF88',
-                  borderRadius: '50%',
-                  animation: 'pulse 2s infinite',
-                }}
-              />
+            animate={{ opacity: 1, scale: 1.025, x: 0 }}
+            exit={{ opacity: 0, scale: 1.045 }}
+            transition={{
+              opacity: { duration: reduceMotion ? 0.15 : 1.05 },
+              scale: { duration: reduceMotion ? 0.15 : 7.2, ease: 'linear' },
+              x: { duration: reduceMotion ? 0.15 : 7.2, ease: 'linear' },
+            }}
+          />
+        </AnimatePresence>
+      </motion.div>
+      <div className="premium-hero__shade" />
+      <div className="premium-hero__road-glow" style={{ '--slide-accent': slide.accent }} />
 
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: '#60A5FA',
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                AI Agent Live
-              </span>
-            </div>
-
-            {/* Heading */}
-            <h1
-              style={{
-                fontSize: 'clamp(40px, 5vw, 68px)',
-                fontWeight: 900,
-                color: 'white',
-                lineHeight: 1.08,
-                margin: '0 0 20px',
-                letterSpacing: '-1px',
-              }}
-            >
-              Drive Smarter. Go{' '}
-              <span
-                style={{
-                  background:
-                    'linear-gradient(135deg,#0066FF,#00D4FF,#00FF88)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-              >
-                Electric.
-              </span>
-            </h1>
-
-            {/* Description */}
-            <p
-              style={{
-                fontSize: 18,
-                color: '#9CA3AF',
-                lineHeight: 1.7,
-                maxWidth: 590,
-                margin: '0 0 32px',
-              }}
-            >
-             Compare range, charging and ownership costs. Get instant EV guidance,
-book a test ride and find the right electric vehicle for your lifestyle.
-            </p>
-
-            {/* Buttons */}
-            <div
-              style={{
-                display: 'flex',
-                gap: 14,
-                flexWrap: 'wrap',
-                marginBottom: 40,
-              }}
-            >
-              <Link
-                to="/login"
-                style={{
-                  background: '#0066FF',
-                  color: 'white',
-                  borderRadius: 10,
-                  padding: '13px 26px',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  boxShadow:
-                    '0 0 30px rgba(0,102,255,0.4)',
-                }}
-              >
-               Explore EVs →
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => scrollTo('voice-agent')}
-                style={{
-                  background: 'rgba(255,107,0,0.12)',
-                  color: '#FF8C40',
-                  border:
-                    '1px solid rgba(255,107,0,0.35)',
-                  borderRadius: 10,
-                  padding: '13px 25px',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                🎙️ Ask EVA
-              </button>
-
-              <button
-                type="button"
-                onClick={() => scrollTo('calculator')}
-                style={{
-                  background: 'transparent',
-                  color: '#00D4FF',
-                  border: '1px solid #1A2540',
-                  borderRadius: 10,
-                  padding: '13px 25px',
-                  fontSize: 15,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                Calculate Savings →
-              </button>
-            </div>
-
-            {/* Stats */}
-            <div
-              style={{
-                display: 'flex',
-                gap: 35,
-                flexWrap: 'wrap',
-                borderTop: '1px solid #1A2540',
-                paddingTop: 28,
-              }}
-            >
-              {[
-                ['24/7', 'AI Support'],
-                ['Instant', 'EV Comparison'],
-                ['Smart', 'Test-Ride Booking'],
-                ['Live', 'Lead Updates'],
-              ].map(([value, label]) => (
-                <div key={label}>
-                  <div
-                    style={{
-                      fontSize: 25,
-                      fontWeight: 800,
-                      color: 'white',
-                    }}
-                  >
-                    {value}
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: '#6B7280',
-                      marginTop: 3,
-                    }}
-                  >
-                    {label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Right 3D car */}
+      <motion.div className="premium-hero__content" style={{ y: contentY, opacity: contentOpacity }}>
+        <AnimatePresence mode="wait">
           <motion.div
-            initial={{ opacity: 0, x: 50, scale: 0.92 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            transition={{
-              duration: 0.9,
-              delay: 0.2,
-              ease: [0.25, 0.46, 0.45, 0.94],
-            }}
-            style={{
-              position: 'relative',
-              minWidth: 0,
-            }}
+            key={activeSlide}
+            className="premium-hero__copy"
+            variants={heroCopyVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
           >
-            <div
-              style={{
-                position: 'absolute',
-                inset: '-20px',
-                background:
-                  'radial-gradient(circle, rgba(0,102,255,0.18), transparent 70%)',
-                filter: 'blur(30px)',
-                pointerEvents: 'none',
-              }}
-            />
-
-            <div style={{ position: 'relative' }}>
-              <iframe
-  title="Interactive 3D EV car"
-  src="https://my.spline.design/untitled-fXdjrtoaVq0ce4fDOioQvNfQ/"
-  frameBorder="0"
-  width="100%"
-  height="500"
-  style={{
-    display: 'block',
-    width: '100%',
-    height: '500px',
-    borderRadius: '24px',
-    background: 'transparent',
-    border: '1px solid rgba(0, 212, 255, 0.18)',
-boxShadow: '0 24px 70px rgba(0, 102, 255, 0.18)',
-  }}
-/>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                gap: 10,
-                flexWrap: 'wrap',
-                marginTop: 14,
-              }}
-            >
-              {[
-                'Range Guidance',
-                'Charging Insights',
-                'Test-Ride Booking',
-              ].map((item) => (
-                <span
-                  key={item}
-                  style={{
-                    color: '#9CA3AF',
-                    background: 'rgba(9,20,39,0.85)',
-                    border: '1px solid #1A3155',
-                    borderRadius: 20,
-                    padding: '7px 12px',
-                    fontSize: 11,
-                  }}
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
+            <motion.div variants={heroItemVariants} className="premium-hero__eyebrow"><span />{slide.eyebrow}</motion.div>
+            <motion.h1 variants={heroItemVariants}>{slide.title}</motion.h1>
+            <motion.p variants={heroItemVariants}>{slide.description}</motion.p>
+            <motion.div variants={heroItemVariants} className="premium-hero__actions">
+              <button type="button" onClick={() => scrollTo('ev-explorer')} className="premium-hero__primary">Explore EVs <span>↗</span></button>
+              <button type="button" onClick={() => scrollTo('voice-agent')} className="premium-hero__secondary">Talk to EVA <span className="premium-hero__pulse" /></button>
+            </motion.div>
           </motion.div>
+        </AnimatePresence>
+
+        <div className="premium-hero__footer">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${slide.metric}-${slide.metricLabel}`}
+              className="premium-hero__metric"
+              initial={{ opacity: 0, x: -18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 12 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <strong>{slide.metric}</strong><span>{slide.metricLabel}</span>
+            </motion.div>
+          </AnimatePresence>
+          <div className="premium-hero__nav" aria-label="Hero slides">
+            {slides.map((item, index) => (
+              <button key={item.image} type="button" onClick={() => setActiveSlide(index)} className={index === activeSlide ? 'is-active' : ''} aria-label={`Show slide ${index + 1}`}>
+                <span>{String(index + 1).padStart(2, '0')} <b>{item.navLabel}</b></span><i />
+              </button>
+            ))}
+          </div>
+          <div className="premium-hero__scroll">Scroll to discover <span>↓</span></div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -526,48 +330,53 @@ boxShadow: '0 24px 70px rgba(0, 102, 255, 0.18)',
 // ============================================================
 function Features() {
   const items = [
-    { icon: '🎙️', title: 'AI Voice Calling', desc: 'Autonomous inbound & outbound calls with natural conversation flow', color: '#0066FF' },
-    { icon: '💬', title: 'Omni-Channel Chat', desc: 'Website, WhatsApp & SMS — unified AI agent handles all channels', color: '#00D4FF' },
-    { icon: '📅', title: 'Smart Booking', desc: 'Automated test ride and service appointment scheduling', color: '#00FF88' },
-    { icon: '⚡', title: 'Lead Qualification', desc: 'AI scores and prioritizes high-intent leads instantly', color: '#FFB347' },
-    { icon: '🔋', title: 'Charging Support', desc: '24/7 charging query resolution and station locator', color: '#A78BFA' },
-    { icon: '📊', title: 'Live Analytics', desc: 'Real-time conversions, response metrics and ROI reports', color: '#F472B6' },
-    { icon: '🔗', title: 'CRM Integration', desc: 'Auto-push leads to HubSpot, Salesforce via n8n', color: '#FB923C' },
-    { icon: '🕐', title: 'Always On', desc: 'Zero fatigue, zero delays, zero missed leads ever', color: '#34D399' },
+    { icon: '🎙️', title: 'AI Voice Calling', desc: 'Natural inbound and outbound conversations that sound helpful—not scripted.', color: '#3B82F6' },
+    { icon: '💬', title: 'Omni-Channel Chat', desc: 'One consistent assistant across your website, WhatsApp, and SMS.', color: '#22D3EE' },
+    { icon: '📅', title: 'Smart Booking', desc: 'Turn customer intent into confirmed test rides and service appointments.', color: '#34D399' },
+    { icon: '⚡', title: 'Lead Qualification', desc: 'Detect high-intent conversations and route the right leads instantly.', color: '#FBBF24' },
+    { icon: '🔋', title: 'Charging Support', desc: 'Resolve everyday battery, charging, and station questions around the clock.', color: '#A78BFA' },
+    { icon: '📊', title: 'Live Analytics', desc: 'Track response time, conversion performance, and campaign outcomes.', color: '#F472B6' },
+    { icon: '🔗', title: 'CRM Integration', desc: 'Send enriched lead data to your CRM automatically through n8n.', color: '#FB923C' },
+    { icon: '🕐', title: 'Always On', desc: 'Fast, consistent assistance with no missed follow-up—even after hours.', color: '#2DD4BF' },
   ];
 
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
+  const inView = useInView(ref, { once: false, margin: '-80px' });
 
   return (
-    <section id="features" style={{ padding: '96px 24px', background: '#080C14' }}>
+    <section id="features" className="feature-showcase">
+      <motion.div className="feature-showcase__orb feature-showcase__orb--one" animate={{ x: [0, 70, 0], y: [0, -35, 0] }} transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div className="feature-showcase__orb feature-showcase__orb--two" animate={{ x: [0, -60, 0], y: [0, 45, 0] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
       <div style={{ maxWidth: 1200, margin: '0 auto' }}>
 
         {/* Header */}
-        <AnimatedSection style={{ textAlign: 'center', marginBottom: 56 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>Features</div>
-          <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white', marginBottom: 14 }}>Everything your EV business needs</h2>
-          <p style={{ fontSize: 16, color: '#9CA3AF', maxWidth: 520, margin: '0 auto' }}>One AI platform to handle every customer touchpoint.</p>
+        <AnimatedSection className="feature-showcase__header">
+          <div className="feature-showcase__label"><span />Platform capabilities<span /></div>
+          <h2>Every EV conversation.<br /><em>One intelligent system.</em></h2>
+          <p>Connect voice, chat, bookings, automation, and analytics in a customer journey that never loses momentum.</p>
         </AnimatedSection>
 
         {/* Staggered grid */}
         <motion.div
           ref={ref}
-          variants={staggerContainer}
           initial="hidden"
           animate={inView ? 'visible' : 'hidden'}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}
+          className="feature-showcase__grid"
         >
-          {items.map(({ icon, title, desc, color }) => (
+          {items.map(({ icon, title, desc, color }, index) => (
             <motion.div
               key={title}
-              variants={staggerItem}
-              whileHover={{ y: -6, borderColor: color + '60', boxShadow: `0 20px 40px ${color}18`, transition: { duration: 0.2 } }}
-              style={{ background: '#0D1422', border: '1px solid #1A2540', borderRadius: 14, padding: 22, cursor: 'default' }}
+              custom={index}
+              variants={featureCardVariants}
+              whileHover={{ y: -10, scale: 1.015, transition: { duration: 0.25 } }}
+              className="feature-showcase__card"
+              style={{ '--feature-color': color }}
             >
-              <div style={{ fontSize: 28, marginBottom: 12 }}>{icon}</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'white', marginBottom: 7 }}>{title}</div>
-              <div style={{ fontSize: 12, color: '#6B7280', lineHeight: 1.6 }}>{desc}</div>
+              <div className="feature-showcase__number">{String(index + 1).padStart(2, '0')}</div>
+              <motion.div className="feature-showcase__icon" whileHover={{ rotate: [0, -7, 7, 0], scale: 1.08 }}>{icon}</motion.div>
+              <h3>{title}</h3>
+              <p>{desc}</p>
+              <div className="feature-showcase__line" />
             </motion.div>
           ))}
         </motion.div>
@@ -581,44 +390,68 @@ function Features() {
 // ============================================================
 function HowItWorks() {
   const steps = [
-    { num: '01', icon: '💬', title: 'Customer Reaches Out', desc: 'Via chat, voice, or WhatsApp. AI activates instantly — no wait time.' },
-    { num: '02', icon: '🧠', title: 'AI Processes via n8n', desc: 'Intent detected, context understood, response in under 2 seconds.' },
-    { num: '03', icon: '✅', title: 'Lead Captured & Converted', desc: 'Bookings confirmed, leads saved, hot prospects escalated to humans.' },
+    { num: '01', icon: '💬', title: 'Customer Reaches Out', desc: 'Chat, voice, or WhatsApp activates the AI instantly—without queues or missed intent.', color: '#32B7FF' },
+    { num: '02', icon: '🧠', title: 'AI Processes via n8n', desc: 'Intent, context, and lead signals move through the right automation in seconds.', color: '#A78BFA' },
+    { num: '03', icon: '✅', title: 'Lead Captured & Converted', desc: 'Bookings are confirmed, lead data is saved, and hot prospects reach your team.', color: '#35E6A7' },
   ];
 
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
+  const inView = useInView(ref, { once: false, margin: '-12% 0px -12% 0px' });
 
   return (
-    <section id="how-it-works" style={{ padding: '96px 24px', background: '#050810' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+    <section id="how-it-works" className="how-showcase">
+      <motion.div
+        className="how-showcase__orb how-showcase__orb--one"
+        animate={{ x: [0, 70, 0], y: [0, -34, 0], scale: [1, 1.12, 1] }}
+        transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="how-showcase__orb how-showcase__orb--two"
+        animate={{ x: [0, -55, 0], y: [0, 42, 0], scale: [1.08, 0.92, 1.08] }}
+        transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <div ref={ref} className="how-showcase__inner">
 
-        <AnimatedSection style={{ textAlign: 'center', marginBottom: 56 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#00D4FF', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: 12 }}>How It Works</div>
-          <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white', marginBottom: 14 }}>
+        <AnimatedSection className="how-showcase__header">
+          <div className="how-showcase__label"><span />How It Works<span /></div>
+          <h2>
             From inquiry to conversion in{' '}
-            <span style={{ background: 'linear-gradient(135deg,#0066FF,#00D4FF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>3 steps</span>
+            <span>3 steps</span>
           </h2>
+          <p>Every interaction moves through one connected, visible customer journey.</p>
         </AnimatedSection>
 
         <motion.div
-          ref={ref}
-          variants={staggerContainer}
+          className="how-showcase__grid"
           initial="hidden"
           animate={inView ? 'visible' : 'hidden'}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}
         >
-          {steps.map(({ num, icon, title, desc }) => (
+          <motion.div
+            className="how-showcase__connector"
+            initial={{ scaleX: 0, opacity: 0 }}
+            animate={inView ? { scaleX: 1, opacity: 1 } : { scaleX: 0, opacity: 0 }}
+            transition={{ duration: 1.15, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          />
+          {steps.map(({ num, icon, title, desc, color }, index) => (
             <motion.div
               key={num}
-              variants={staggerItem}
-              whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              style={{ background: '#0D1422', border: '1px solid #1A2540', borderRadius: 16, padding: 28, textAlign: 'center' }}
+              custom={index}
+              variants={processCardVariants}
+              whileHover={{ y: -12, scale: 1.018, rotateX: -1.5, transition: { duration: 0.28 } }}
+              className="how-showcase__card"
+              style={{ '--step-color': color }}
             >
-              <div style={{ fontSize: 40, marginBottom: 16 }}>{icon}</div>
-              <div style={{ fontSize: 10, color: '#6B7280', fontFamily: 'monospace', marginBottom: 8 }}>{num}</div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'white', marginBottom: 10 }}>{title}</div>
-              <div style={{ fontSize: 13, color: '#9CA3AF', lineHeight: 1.7 }}>{desc}</div>
+              <div className="how-showcase__topline"><span>STEP</span><strong>{num}</strong></div>
+              <motion.div
+                className="how-showcase__icon"
+                animate={inView ? { y: [0, -7, 0], rotate: [0, -3, 3, 0] } : {}}
+                transition={{ duration: 3.6 + index * 0.35, repeat: Infinity, ease: 'easeInOut', delay: index * 0.4 }}
+              >
+                {icon}
+              </motion.div>
+              <h3>{title}</h3>
+              <p>{desc}</p>
+              <div className="how-showcase__signal"><i /><i /><i /></div>
             </motion.div>
           ))}
         </motion.div>
@@ -641,41 +474,44 @@ function VoiceAgentSection() {
   ];
 
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-80px' });
+  const inView = useInView(ref, { once: false, margin: '-12% 0px -12% 0px' });
 
   return (
-    <section id="voice-agent" style={{ padding: '96px 24px', background: '#080C14', position: 'relative', overflow: 'hidden' }}>
-      <div style={{
-        position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)',
-        width: 700, height: 400, borderRadius: '50%', pointerEvents: 'none',
-        background: 'radial-gradient(ellipse, rgba(255,107,0,0.06) 0%, transparent 70%)'
-      }} />
+    <section id="voice-agent" className="voice-showcase">
+      <motion.div
+        className="voice-showcase__halo"
+        style={{ x: '-50%', y: '-50%' }}
+        animate={{ scale: [0.94, 1.08, 0.94], opacity: [0.34, 0.58, 0.34], rotate: [0, 8, 0] }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <div className="voice-showcase__rings"><i /><i /><i /></div>
 
-      <div style={{ maxWidth: 1200, margin: '0 auto', position: 'relative' }} ref={ref}>
+      <div className="voice-showcase__inner" ref={ref}>
 
         {/* Header */}
-        <AnimatedSection style={{ textAlign: 'center', marginBottom: 56 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: 'rgba(255,107,0,0.1)', border: '1px solid rgba(255,107,0,0.25)', borderRadius: 20, padding: '5px 14px', marginBottom: 16 }}>
-            <span style={{ width: 7, height: 7, background: '#FF6B00', borderRadius: '50%', animation: 'pulse 2s infinite', display: 'inline-block' }} />
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#FF8C40', letterSpacing: '0.1em', textTransform: 'uppercase' }}>ElevenLabs Voice AI · Live</span>
+        <AnimatedSection className="voice-showcase__header">
+          <div className="voice-showcase__badge">
+            <span />
+            ElevenLabs Voice AI · Live
           </div>
-          <h2 style={{ fontSize: 'clamp(28px,4vw,44px)', fontWeight: 800, color: 'white', marginBottom: 14 }}>
+          <h2>
             Talk to our AI Agent —{' '}
-            <span style={{ background: 'linear-gradient(135deg,#FF6B00,#FFB347)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Right Now</span>
+            <span>Right Now</span>
           </h2>
-          <p style={{ fontSize: 16, color: '#9CA3AF', maxWidth: 520, margin: '0 auto' }}>
+          <p>
             Powered by ElevenLabs ConvAI. Have a real voice conversation — no typing needed.
           </p>
         </AnimatedSection>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 48, alignItems: 'center' }}>
+        <div className="voice-showcase__layout">
 
           {/* Widget — slides from left */}
           <motion.div
             variants={fadeLeft}
             initial="hidden"
             animate={inView ? 'visible' : 'hidden'}
-            style={{ background: '#0D1422', border: '1px solid rgba(255,107,0,0.22)', borderRadius: 20, overflow: 'hidden', boxShadow: '0 0 50px rgba(255,107,0,0.1)' }}
+            whileHover={{ y: -7, rotateY: 1.2, transition: { duration: 0.3 } }}
+            className="voice-showcase__widget"
           >
             <div style={{ padding: '16px 20px', background: 'rgba(255,107,0,0.04)', borderBottom: '1px solid rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -696,11 +532,7 @@ function VoiceAgentSection() {
                   <div key={i} style={{ width: 3, borderRadius: 2, background: `rgba(255,107,0,${0.35 + (h/100)*0.65})`, height: h * 0.48, animation: `barwave ${0.9+(i%3)*0.2}s ease-in-out infinite`, animationDelay: `${i*0.08}s`, transformOrigin: 'center' }} />
                 ))}
               </div>
-              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>Click mic → speak naturally</p>
-            </div>
-            <div style={{ padding: '16px 20px', background: '#0D1422' }}>
-              <ElevenLabsEmbed agentId={AGENT_ID} />
-              <p style={{ fontSize: 10, color: '#374151', textAlign: 'center', marginTop: 8, fontFamily: 'monospace' }}>Allow microphone when browser asks</p>
+              <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>Use “Start a call” in the bottom-right corner</p>
             </div>
           </motion.div>
 
@@ -709,6 +541,7 @@ function VoiceAgentSection() {
             variants={fadeRight}
             initial="hidden"
             animate={inView ? 'visible' : 'hidden'}
+            className="voice-showcase__copy"
           >
             <h3 style={{ fontSize: 'clamp(22px,3vw,32px)', fontWeight: 800, color: 'white', marginBottom: 24 }}>
               Just speak naturally —<br /><span style={{ color: '#9CA3AF' }}>the AI handles the rest</span>
@@ -720,8 +553,8 @@ function VoiceAgentSection() {
               style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28 }}
             >
               {capabilities.map((cap, i) => (
-                <motion.div key={i} variants={staggerItem} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ color: '#FF6B00', flexShrink: 0, fontSize: 16 }}>✓</span>
+                <motion.div key={i} variants={staggerItem} whileHover={{ x: 7 }} className="voice-showcase__capability">
+                  <span>✓</span>
                   <span style={{ fontSize: 14, color: '#D1D5DB' }}>{cap}</span>
                 </motion.div>
               ))}
@@ -1302,4 +1135,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
